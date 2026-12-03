@@ -32,6 +32,11 @@ export interface Message {
   text: string;
   time: string;
   status: "sent" | "delivered" | "read";
+  messageType?: "text" | "image" | "file" | "audio";
+  fileUrl?: string;
+  fileName?: string;
+  fileSize?: string;
+  duration?: string;
 }
 
 export interface FriendRequest {
@@ -88,7 +93,15 @@ interface AppContextType {
   chats: ChatItem[];
   groups: ChatItem[];
   messagesMap: Record<string, Message[]>;
-  sendMessage: (chatId: string, text: string) => Promise<void>;
+  sendMessage: (
+    chatId: string,
+    text: string,
+    messageType?: "text" | "image" | "file" | "audio",
+    fileUrl?: string,
+    fileName?: string,
+    fileSize?: string,
+    duration?: string,
+  ) => Promise<void>;
   startChatWithUser: (user: UserProfile) => Promise<void>;
   createGroup: (name: string, avatar: string, memberIds: string[]) => Promise<void>;
   updateGroup: (chatId: string, name: string, avatar: string) => Promise<void>;
@@ -342,6 +355,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
                     .replace(":", ".")
                 : "Baru saja",
               unreadCount: 0,
+              memberIds: data.memberIds || [],
             };
             liveGroups.push(groupItem);
             liveChats.push(groupItem);
@@ -365,6 +379,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
                     .replace(":", ".")
                 : "Baru saja",
               unreadCount: 0,
+              memberIds: data.memberIds || [],
             });
           }
         });
@@ -504,24 +519,47 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     return () => unsubscribe();
   }, [selectedChatId, currentUser.id]);
 
-  async function sendMessage(chatId: string, text: string) {
-    if (!text.trim()) return;
+  async function sendMessage(
+    chatId: string,
+    text: string,
+    messageType: "text" | "image" | "file" | "audio" = "text",
+    fileUrl?: string,
+    fileName?: string,
+    fileSize?: string,
+    duration?: string,
+  ) {
+    if (!text.trim() && !fileUrl) return;
     try {
       const messagesRef = collection(db, "chats", chatId, "messages");
       await addDoc(messagesRef, {
         senderId: currentUser.id,
         text,
+        messageType,
+        fileUrl: fileUrl || "",
+        fileName: fileName || "",
+        fileSize: fileSize || "",
+        duration: duration || "",
         createdAt: serverTimestamp(),
         status: "delivered",
       });
 
       const chatRef = doc(db, "chats", chatId);
+      const lastMsgText =
+        messageType === "image"
+          ? "📷 Gambar"
+          : messageType === "audio"
+            ? `🎙️ Voice Note (${duration || "0:00"})`
+            : messageType === "file"
+              ? `📎 ${fileName || "File"}`
+              : text;
+
       await updateDoc(chatRef, {
-        lastMessage: text,
+        lastMessage: lastMsgText,
         updatedAt: serverTimestamp(),
       });
     } catch (err) {
       console.error("Error sending message to Firestore:", err);
+      throw err;
     }
   }
 

@@ -57,20 +57,27 @@ service cloud.firestore {
       }
     }
 
-    // 6. Stories
+    // 6. Call Sessions (WebRTC Signaling)
+    match /callSessions/{sessionId} {
+      allow read, create, update, delete: if isSignedIn() && 
+        (resource == null || resource.data.callerId == request.auth.uid || resource.data.receiverId == request.auth.uid || 
+         request.resource.data.callerId == request.auth.uid || request.resource.data.receiverId == request.auth.uid);
+    }
+
+    // 7. Stories
     match /stories/{storyId} {
       allow read: if isSignedIn();
       allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
       allow update, delete: if isSignedIn() && resource.data.userId == request.auth.uid;
     }
 
-    // 7. Notifications
+    // 8. Notifications
     match /notifications/{notifId} {
       allow read, update, delete: if isSignedIn() && resource.data.userId == request.auth.uid;
       allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
     }
 
-    // 8. User Settings
+    // 9. User Settings
     match /userSettings/{settingsId} {
       allow read, write: if isSignedIn() && resource.data.userId == request.auth.uid;
       allow create: if isSignedIn() && resource.data.userId == request.auth.uid;

@@ -18,6 +18,7 @@ export interface ChatItem {
   lastMessage: string;
   time: string;
   unreadCount: number;
+  memberIds?: string[];
 }
 
 export const FILTER_CHIPS: readonly ChatFilter[] = ["Semua", "Chat", "Grup", "Aktif"];
