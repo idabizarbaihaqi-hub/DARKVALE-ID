@@ -1,13 +1,27 @@
+import { useState } from "react";
 import { ArrowLeft, Ban, Check, MessageSquare, ShieldAlert, UserPlus } from "lucide-react";
 import { useApp } from "@/context/AppContext";
 
 export function UserProfileView() {
-  const { viewedUserId, setViewedUserId, suggestedUsers, startChatWithUser, blockUser } = useApp();
+  const {
+    viewedUserId,
+    setViewedUserId,
+    suggestedUsers,
+    startChatWithUser,
+    blockUser,
+    sendRequest,
+  } = useApp();
+  const [requestSent, setRequestSent] = useState(false);
 
   const user = suggestedUsers.find((u) => u.id === viewedUserId) || suggestedUsers[0];
 
   function handleMessage() {
     startChatWithUser(user);
+  }
+
+  async function handleAddFriend() {
+    setRequestSent(true);
+    await sendRequest(user);
   }
 
   function handleBlock() {
@@ -75,10 +89,23 @@ export function UserProfileView() {
         <div className="mt-6 space-y-2.5">
           <button
             type="button"
-            onClick={() => alert("Permintaan pertemanan terkirim")}
-            className="glow-pill-active flex h-11 w-full items-center justify-center gap-2 rounded-full bg-primary text-[14px] font-semibold text-primary-foreground transition-transform hover:opacity-95 active:scale-95"
+            onClick={handleAddFriend}
+            disabled={requestSent}
+            className={`glow-pill-active flex h-11 w-full items-center justify-center gap-2 rounded-full text-[14px] font-semibold transition-transform ${
+              requestSent
+                ? "bg-muted text-muted-foreground cursor-default"
+                : "bg-primary text-primary-foreground hover:opacity-95 active:scale-95"
+            }`}
           >
-            <UserPlus className="size-4" /> Tambah Teman
+            {requestSent ? (
+              <>
+                <Check className="size-4" /> Permintaan Terkirim
+              </>
+            ) : (
+              <>
+                <UserPlus className="size-4" /> Tambah Teman
+              </>
+            )}
           </button>
           <button
             type="button"

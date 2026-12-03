@@ -532,10 +532,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
     try {
       const chatRef = doc(db, "chats", chatId);
-      const chatSnap = await getDoc(chatRef);
-
-      if (!chatSnap.exists()) {
-        await setDoc(chatRef, {
+      await setDoc(
+        chatRef,
+        {
           memberIds,
           isGroup: false,
           participantNames: {
@@ -549,14 +548,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           createdAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
           lastMessage: "Memulai percakapan...",
-        });
-      }
+        },
+        { merge: true },
+      );
 
       setSelectedChatId(chatId);
       setActiveTab("beranda");
       setViewedUserId(null);
     } catch (err) {
       console.error("Error starting chat:", err);
+      alert("Gagal memulai chat. Periksa koneksi atau izin Firestore.");
     }
   }
 

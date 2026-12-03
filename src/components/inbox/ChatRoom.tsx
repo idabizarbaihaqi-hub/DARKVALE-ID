@@ -4,24 +4,31 @@ import { useApp } from "@/context/AppContext";
 import avatarRara from "@/assets/avatar-rara.png";
 
 export function ChatRoom() {
-  const { selectedChatId, setSelectedChatId, chats, messagesMap, sendMessage } = useApp();
+  const { selectedChatId, setSelectedChatId, chats, messagesMap, sendMessage, currentUser } =
+    useApp();
   const [inputText, setInputText] = useState("");
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   const activeChat = chats.find((c) => c.id === selectedChatId) || chats[0];
   const messages = useMemo(() => {
-    return (selectedChatId ? messagesMap[selectedChatId] : null) || messagesMap["chat-rara"] || [];
+    return (selectedChatId ? messagesMap[selectedChatId] : null) || [];
   }, [messagesMap, selectedChatId]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
-  function handleSend(e: React.FormEvent) {
+  async function handleSend(e: React.FormEvent) {
     e.preventDefault();
     if (!inputText.trim() || !selectedChatId) return;
-    sendMessage(selectedChatId, inputText);
+    const textToSend = inputText.trim();
     setInputText("");
+    try {
+      await sendMessage(selectedChatId, textToSend);
+    } catch (err) {
+      console.error("Failed to send message:", err);
+      setInputText(textToSend); // restore on failure
+    }
   }
 
   function handleAddEmoji(emoji: string) {
@@ -53,7 +60,7 @@ export function ChatRoom() {
           </div>
           <div>
             <div className="flex items-center gap-1.5 text-[15px] font-semibold">
-              <span>{activeChat?.name || "Rara Ayu"}</span>
+              <span>{activeChat?.name || "Chat"}</span>
               {activeChat?.verified && (
                 <span className="grid size-3.5 place-items-center rounded-full bg-primary text-primary-foreground">
                   <Check className="size-2.5" strokeWidth={3} />
@@ -88,30 +95,36 @@ export function ChatRoom() {
 
       {/* Messages Stream */}
       <main className="flex-1 overflow-y-auto px-4 py-4 pb-20 space-y-3">
-        {messages.map((msg) => {
-          const isMe = msg.senderId === "me";
-          return (
-            <div key={msg.id} className={`flex ${isMe ? "justify-end" : "justify-start"}`}>
-              <div
-                className={`max-w-[78%] rounded-2xl px-4 py-2.5 text-[14px] leading-relaxed shadow-sm ${
-                  isMe
-                    ? "bg-primary text-primary-foreground rounded-br-xs"
-                    : "bg-card text-card-foreground rounded-bl-xs border border-border/50"
-                }`}
-              >
-                <p className="whitespace-pre-wrap">{msg.text}</p>
+        {messages.length === 0 ? (
+          <div className="py-20 text-center text-sm text-muted-foreground">
+            Belum ada pesan. Mulai percakapan sekarang!
+          </div>
+        ) : (
+          messages.map((msg) => {
+            const isMe = msg.senderId === currentUser.id || msg.senderId === "me";
+            return (
+              <div key={msg.id} className={`flex ${isMe ? "justify-end" : "justify-start"}`}>
                 <div
-                  className={`mt-1 flex items-center justify-end gap-1 text-[10px] ${
-                    isMe ? "text-primary-foreground/80" : "text-muted-foreground"
+                  className={`max-w-[78%] rounded-2xl px-4 py-2.5 text-[14px] leading-relaxed shadow-sm ${
+                    isMe
+                      ? "bg-primary text-primary-foreground rounded-br-xs"
+                      : "bg-card text-card-foreground rounded-bl-xs border border-border/50"
                   }`}
                 >
-                  <span>{msg.time}</span>
-                  {isMe && <CheckCheck className="size-3.5 text-accent" strokeWidth={2.2} />}
+                  <p className="whitespace-pre-wrap">{msg.text}</p>
+                  <div
+                    className={`mt-1 flex items-center justify-end gap-1 text-[10px] ${
+                      isMe ? "text-primary-foreground/80" : "text-muted-foreground"
+                    }`}
+                  >
+                    <span>{msg.time}</span>
+                    {isMe && <CheckCheck className="size-3.5 text-accent" strokeWidth={2.2} />}
+                  </div>
                 </div>
               </div>
-            </div>
-          );
-        })}
+            );
+          })
+        )}
         <div ref={messagesEndRef} />
       </main>
 

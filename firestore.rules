@@ -40,9 +40,8 @@ service cloud.firestore {
 
     // 4. Chats & Messages (Hardened Zero-Trust)
     match /chats/{chatId} {
-      allow read: if isSignedIn() && request.auth.uid in resource.data.memberIds;
-      allow create: if isSignedIn() && request.auth.uid in request.resource.data.memberIds;
-      allow update: if isSignedIn() && request.auth.uid in resource.data.memberIds;
+      allow read: if isSignedIn() && (resource == null || request.auth.uid in resource.data.memberIds);
+      allow create, update: if isSignedIn() && request.auth.uid in request.resource.data.memberIds;
       allow delete: if isSignedIn() && resource.data.adminIds is list && request.auth.uid in resource.data.adminIds;
 
       // 5. Messages (Master Gate via parent chat memberIds, anti-spoofing senderId)
@@ -74,7 +73,7 @@ service cloud.firestore {
     // 8. User Settings
     match /userSettings/{settingsId} {
       allow read, write: if isSignedIn() && resource.data.userId == request.auth.uid;
-      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn() && resource.data.userId == request.auth.uid;
     }
   }
 }
